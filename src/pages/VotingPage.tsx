@@ -6,13 +6,14 @@ import { Button } from '../components/ui/Button'
 import { StarRating } from '../components/ui/StarRating'
 import { useRoomSync } from '../hooks/useRoomSync'
 import {
+    adminAdvanceCategory,
     completeVoting,
     friendlyError,
     getMyVotes,
     setProgress,
     upsertVote,
 } from '../lib/api'
-import { getSession } from '../lib/storage'
+import { getAdminToken, getSession } from '../lib/storage'
 import type { Category, Dish } from '../lib/types'
 
 type FlatDish = {
@@ -25,31 +26,40 @@ export function VotingPage() {
     const { slug = '' } = useParams()
     const navigate = useNavigate()
     const session = getSession(slug)
-    const { bundle, loading } = useRoomSync(slug, Boolean(session))
+    const adminToken = getAdminToken(slug)
+    const sessionToken = session?.session_token
+    const { bundle, loading, refresh } = useRoomSync(slug, Boolean(session))
     const [scores, setScores] = useState<Record<string, number>>({})
     const [index, setIndex] = useState(0)
     const [ready, setReady] = useState(false)
     const [saving, setSaving] = useState(false)
     const [confirming, setConfirming] = useState(false)
+    const [advancing, setAdvancing] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const [progressRestored, setProgressRestored] = useState(false)
 
     useEffect(() => {
-        if (!session) return
+        if (!sessionToken) return
+        let cancelled = false
         void (async () => {
             try {
-                const votes = await getMyVotes(session.session_token)
+                const votes = await getMyVotes(sessionToken)
+                if (cancelled) return
                 const map: Record<string, number> = {}
                 for (const vote of votes) {
                     map[`${vote.dish_id}:${vote.criterion_id}`] = Number(vote.score)
                 }
                 setScores(map)
             } catch (err) {
-                setError(friendlyError(err))
+                if (!cancelled) setError(friendlyError(err))
             } finally {
-                setReady(true)
+                if (!cancelled) setReady(true)
             }
         })()
-    }, [session])
+        return () => {
+            cancelled = true
+        }
+    }, [sessionToken])
 
     const flatDishes: FlatDish[] = useMemo(() => {
         if (!bundle) return []
@@ -74,10 +84,29 @@ export function VotingPage() {
         return unlocked.length - 1
     }, [bundle, flatDishes])
 
+    const maxCategoryOrder = useMemo(
+        () => Math.max(...(bundle?.categories.map((c) => c.sort_order) ?? [0]), 0),
+        [bundle],
+    )
+
     useEffect(() => {
-        if (!session || unlockedMaxIndex < 0) return
+        if (!ready || progressRestored || flatDishes.length === 0 || unlockedMaxIndex < 0) return
+        const firstIncomplete = flatDishes.findIndex((item) => {
+            if (item.globalIndex > unlockedMaxIndex) return false
+            return !item.category.criteria.every(
+                (c) => scores[`${item.dish.id}:${c.id}`] !== undefined,
+            )
+        })
+        const restored =
+            firstIncomplete >= 0 ? firstIncomplete : Math.max(0, unlockedMaxIndex)
+        setIndex(Math.min(restored, unlockedMaxIndex))
+        setProgressRestored(true)
+    }, [ready, progressRestored, flatDishes, unlockedMaxIndex, scores])
+
+    useEffect(() => {
+        if (unlockedMaxIndex < 0) return
         setIndex((current) => Math.min(current, Math.max(0, unlockedMaxIndex)))
-    }, [unlockedMaxIndex, session])
+    }, [unlockedMaxIndex])
 
     if (!session) return <Navigate to={`/sala/${slug}`} replace />
     if (bundle?.room.status === 'lobby') return <Navigate to={`/sala/${slug}/lobby`} replace />
@@ -96,6 +125,16 @@ export function VotingPage() {
         ? categoryDishes.findIndex((d) => d.dish.id === current.dish.id) + 1
         : 0
 
+    const nextCategory = bundle?.categories.find(
+        (c) => c.sort_order === (bundle.room.current_category_order ?? 0) + 1,
+    )
+    const atUnlockedEnd = index >= unlockedMaxIndex && index < flatDishes.length - 1
+    const canHostAdvance =
+        Boolean(adminToken) &&
+        bundle?.room.status === 'voting' &&
+        (bundle.room.current_category_order ?? 0) < maxCategoryOrder &&
+        atUnlockedEnd
+
     function scoreKey(dishId: string, criterionId: string) {
         return `${dishId}:${criterionId}`
     }
@@ -103,12 +142,19 @@ export function VotingPage() {
     async function onScore(criterionId: string, value: number) {
         if (!session || !current) return
         const key = scoreKey(current.dish.id, criterionId)
+        const previous = scores[key]
         setScores((prev) => ({ ...prev, [key]: value }))
         setSaving(true)
         setError(null)
         try {
             await upsertVote(session.session_token, current.dish.id, criterionId, value)
         } catch (err) {
+            setScores((prev) => {
+                const next = { ...prev }
+                if (previous === undefined) delete next[key]
+                else next[key] = previous
+                return next
+            })
             setError(friendlyError(err))
         } finally {
             setSaving(false)
@@ -124,13 +170,16 @@ export function VotingPage() {
     async function goNext() {
         if (!session || !current || !dishComplete) return
         const atLastDish = index >= flatDishes.length - 1
-        const atUnlockedEnd = index >= unlockedMaxIndex
         if (atLastDish) {
             setConfirming(true)
             return
         }
-        if (atUnlockedEnd) {
-            setError('Espera que l\'amfitrió obri la categoria següent.')
+        if (index >= unlockedMaxIndex) {
+            if (adminToken) {
+                setError('Obre la categoria següent amb el botó d\'amfitrió.')
+            } else {
+                setError('Espera que l\'amfitrió obri la categoria següent.')
+            }
             return
         }
         const next = index + 1
@@ -143,6 +192,21 @@ export function VotingPage() {
         const prev = index - 1
         setIndex(prev)
         await setProgress(session.session_token, prev)
+    }
+
+    async function openNextCategory() {
+        if (!adminToken) return
+        setAdvancing(true)
+        setError(null)
+        try {
+            await adminAdvanceCategory(adminToken)
+            await refresh()
+            setError(null)
+        } catch (err) {
+            setError(friendlyError(err))
+        } finally {
+            setAdvancing(false)
+        }
     }
 
     async function submitAll() {
@@ -237,15 +301,24 @@ export function VotingPage() {
                 </Button>
             </div>
 
-            {bundle &&
-                bundle.room.current_category_order <
-                    Math.max(...bundle.categories.map((c) => c.sort_order)) &&
-                index >= unlockedMaxIndex && (
-                    <p className="mt-3 text-center text-sm text-cream/70">
-                        Has arribat al final de la categoria oberta. L&apos;amfitrió desbloquejarà la
-                        següent.
-                    </p>
-                )}
+            {canHostAdvance && (
+                <Button
+                    className="mt-3 w-full"
+                    disabled={advancing}
+                    onClick={() => void openNextCategory()}
+                >
+                    {advancing
+                        ? 'Obrint…'
+                        : `Obrir categoria: ${nextCategory?.name ?? 'següent'}`}
+                </Button>
+            )}
+
+            {atUnlockedEnd && !adminToken && (
+                <p className="mt-3 text-center text-sm text-cream/70">
+                    Has acabat les {current.category.name.toLowerCase()}. Espera que l&apos;amfitrió
+                    obri la categoria següent.
+                </p>
+            )}
 
             {error && <p className="mt-3 text-center text-sm text-holly">{error}</p>}
             {saving && <p className="mt-2 text-center text-xs text-cream/60">Desant…</p>}

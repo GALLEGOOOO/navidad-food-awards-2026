@@ -5,7 +5,7 @@ import { CheckCircle2, Copy, Users } from 'lucide-react'
 import { AppShell } from '../components/layout/AppShell'
 import { Button } from '../components/ui/Button'
 import { useRoomSync } from '../hooks/useRoomSync'
-import { adminStartCompetition, friendlyError } from '../lib/api'
+import { adminAdvanceCategory, adminStartCompetition, friendlyError } from '../lib/api'
 import { getAdminToken, getSession } from '../lib/storage'
 
 export function LobbyPage() {
@@ -114,9 +114,29 @@ export function LobbyPage() {
                     <Button variant="secondary" className="w-full" onClick={() => void copyLink()}>
                         <Copy className="h-4 w-4" /> Copiar enllaç d&apos;invitació
                     </Button>
-                    <Button className="w-full" disabled={busy} onClick={() => void start()}>
-                        {busy ? 'Iniciant…' : 'Començar competició'}
-                    </Button>
+                    {bundle?.room.status === 'lobby' && (
+                        <Button className="w-full" disabled={busy} onClick={() => void start()}>
+                            {busy ? 'Iniciant…' : 'Començar competició'}
+                        </Button>
+                    )}
+                    {bundle?.room.status === 'voting' &&
+                        (bundle.room.current_category_order || 0) <
+                            Math.max(...bundle.categories.map((c) => c.sort_order), 0) && (
+                            <Button
+                                className="w-full"
+                                disabled={busy}
+                                onClick={() => {
+                                    setBusy(true)
+                                    void adminAdvanceCategory(adminToken)
+                                        .then(() => refresh())
+                                        .then(() => setMessage('Categoria oberta'))
+                                        .catch((err) => setMessage(friendlyError(err)))
+                                        .finally(() => setBusy(false))
+                                }}
+                            >
+                                Obrir categoria següent
+                            </Button>
+                        )}
                     <Link to={`/sala/${slug}/admin`} className="block text-center text-sm text-gold">
                         Obrir panel complet
                     </Link>
