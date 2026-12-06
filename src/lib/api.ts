@@ -12,10 +12,17 @@ function rpcError(error: { message: string } | null): never {
     throw new Error(message)
 }
 
-export async function createRoom(name: string, adminName: string) {
+export type ContestCategorySlug = 'tapas' | 'canelones' | 'postres'
+
+export async function createRoom(
+    name: string,
+    adminName: string,
+    categories: ContestCategorySlug[] = ['tapas', 'canelones', 'postres'],
+) {
     const { data, error } = await supabase.rpc('create_room', {
         p_name: name,
         p_admin_name: adminName,
+        p_categories: categories,
     })
     if (error) rpcError(error)
     return data as {
@@ -177,6 +184,7 @@ export function friendlyError(error: unknown): string {
         return 'El nom ha de tenir almenys 2 caràcters.'
     }
     if (raw.includes('INVALID_ROOM_NAME')) return 'Posa un nom de competició una mica més llarg.'
+    if (raw.includes('NO_CATEGORIES')) return 'Tria almenys una categoria: Tapes, Canelons o Postres.'
     if (raw.includes('SESSION_NOT_FOUND')) return 'La teva sessió ha caducat. Entra de nou amb el teu nom.'
     if (raw.includes('VOTING_NOT_OPEN')) return 'Les votacions encara no són obertes.'
     if (raw.includes('CATEGORY_LOCKED')) return 'Aquesta categoria encara no està desbloquejada.'

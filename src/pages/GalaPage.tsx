@@ -109,13 +109,13 @@ export function GalaPage() {
                             {beat?.type === 'category-intro' && (
                                 <div>
                                     <p className="text-sm uppercase tracking-[0.28em] text-gold/80">
-                                        Categoria
+                                        Podium · Categoria
                                     </p>
                                     <h1 className="mt-3 font-display text-5xl text-cream">
                                         {beat.category.name}
                                     </h1>
                                     <p className="mt-3 text-cream/75">
-                                        Revelarem 3r, 2n i 1r lloc
+                                        Revelarem 3r, 2n i 1r lloc d&apos;aquest concurs
                                     </p>
                                 </div>
                             )}
@@ -133,23 +133,31 @@ export function GalaPage() {
                                     <p className="text-sm uppercase tracking-[0.25em] text-gold">
                                         {beat.category.name} ·{' '}
                                         {beat.place === 1 ? '1r' : beat.place === 2 ? '2n' : '3r'} lloc
-                                        {beat.dish?.tied ? ' (empat)' : ''}
+                                        {beat.dishes.some((d) => d.tied) ? ' (empat)' : ''}
                                     </p>
-                                    <h1
-                                        className={`mt-4 font-display ${
-                                            beat.place === 1 ? 'text-5xl text-gold' : 'text-4xl'
-                                        }`}
-                                    >
-                                        {beat.dish?.label ?? 'Sense plat en aquest lloc'}
-                                    </h1>
-                                    {beat.dish && (
-                                        <p className="mt-4 text-2xl text-cream">
-                                            {formatScore(beat.dish.overall_average)} / 5
-                                        </p>
-                                    )}
+                                    <div className="mt-4 space-y-4">
+                                        {beat.dishes.map((dish) => (
+                                            <div key={dish.id}>
+                                                <h1
+                                                    className={`font-display ${
+                                                        beat.place === 1
+                                                            ? 'text-4xl text-gold sm:text-5xl'
+                                                            : 'text-3xl sm:text-4xl'
+                                                    }`}
+                                                >
+                                                    {dish.label}
+                                                </h1>
+                                                <p className="mt-2 text-2xl text-cream">
+                                                    {formatScore(dish.overall_average)} / 5
+                                                </p>
+                                            </div>
+                                        ))}
+                                    </div>
                                     {beat.place === 1 && (
                                         <p className="mt-4 font-display text-xl text-gold">
-                                            Enhorabona al plat campió!
+                                            {beat.dishes.length > 1
+                                                ? 'Enhorabona als plats campions!'
+                                                : 'Enhorabona al plat campió!'}
                                         </p>
                                     )}
                                 </div>

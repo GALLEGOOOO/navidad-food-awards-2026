@@ -4,27 +4,37 @@ import { assignRanks } from './scoring'
 export type GalaBeat =
     | { type: 'intro' }
     | { type: 'category-intro'; category: CategoryResult }
-    | { type: 'place'; category: CategoryResult; place: 3 | 2 | 1; dish: DishResult | null }
+    | {
+          type: 'place'
+          category: CategoryResult
+          place: 3 | 2 | 1
+          dishes: DishResult[]
+      }
     | { type: 'category-table'; category: CategoryResult }
     | { type: 'finale' }
 
+/** One podium (3r → 2n → 1r) per category. Skips empty places; shows all tied dishes together. */
 export function buildGalaBeats(categories: CategoryResult[]): GalaBeat[] {
     const beats: GalaBeat[] = [{ type: 'intro' }]
     const sorted = [...categories].sort((a, b) => a.sort_order - b.sort_order)
 
     for (const category of sorted) {
         const ranked = assignRanks(category.dishes)
-        beats.push({ type: 'category-intro', category: { ...category, dishes: ranked } })
+        const cat = { ...category, dishes: ranked }
+        beats.push({ type: 'category-intro', category: cat })
+
         for (const place of [3, 2, 1] as const) {
-            const dish = ranked.find((d) => d.rank === place) ?? null
+            const dishes = ranked.filter((d) => d.rank === place)
+            if (dishes.length === 0) continue
             beats.push({
                 type: 'place',
-                category: { ...category, dishes: ranked },
+                category: cat,
                 place,
-                dish,
+                dishes,
             })
         }
-        beats.push({ type: 'category-table', category: { ...category, dishes: ranked } })
+
+        beats.push({ type: 'category-table', category: cat })
     }
 
     beats.push({ type: 'finale' })
@@ -33,7 +43,9 @@ export function buildGalaBeats(categories: CategoryResult[]): GalaBeat[] {
 
 export function playSoftChime() {
     try {
-        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+        const Ctx =
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
         const ctx = new Ctx()
         const notes = [523.25, 659.25, 783.99]
         notes.forEach((freq, i) => {

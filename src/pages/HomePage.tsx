@@ -38,10 +38,10 @@ export function HomePage() {
             <section className="mt-8 rounded-3xl border border-gold/20 bg-fir/40 p-5">
                 <h2 className="font-display text-xl text-gold">Com funciona</h2>
                 <ol className="mt-3 space-y-2 text-sm text-cream/85">
-                    <li>1. L&apos;amfitrió crea la sala i comparteix l&apos;enllaç.</li>
-                    <li>2. Cada persona entra amb el seu nom i espera al lobby.</li>
-                    <li>3. Es voten tots els plats amb estrelles (també mitges).</li>
-                    <li>4. La gala revela els llocs a poc a poc.</li>
+                    <li>1. L&apos;amfitrió tria els concursos (Tapes, Canelons i/o Postres).</li>
+                    <li>2. Comparteix l&apos;enllaç; tothom entra només amb el nom.</li>
+                    <li>3. Es voten els plats amb estrelles (també mitges).</li>
+                    <li>4. La gala fa un podium (3r–2n–1r) per cada categoria triada.</li>
                 </ol>
             </section>
         </AppShell>

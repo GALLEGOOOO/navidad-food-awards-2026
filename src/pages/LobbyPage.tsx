@@ -64,6 +64,19 @@ export function LobbyPage() {
                     Hola, <span className="text-gold">{session.name}</span>. L&apos;amfitrió iniciarà la
                     competició.
                 </p>
+                {bundle && bundle.categories.length > 0 && (
+                    <p className="mt-2 text-sm text-gold/85">
+                        Concursos:{' '}
+                        {bundle.categories
+                            .slice()
+                            .sort((a, b) => a.sort_order - b.sort_order)
+                            .map((c) => c.name)
+                            .join(' · ')}
+                        {' · '}
+                        {bundle.categories.length} podium
+                        {bundle.categories.length === 1 ? '' : 's'}
+                    </p>
+                )}
             </div>
 
             <div className="postcard-frame mt-5 overflow-hidden rounded-[1.5rem]">
