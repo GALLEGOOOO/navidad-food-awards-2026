@@ -1,0 +1,273 @@
+import { useEffect, useMemo, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { AppShell } from '../components/layout/AppShell'
+import { Button } from '../components/ui/Button'
+import { StarRating } from '../components/ui/StarRating'
+import { useRoomSync } from '../hooks/useRoomSync'
+import {
+    completeVoting,
+    friendlyError,
+    getMyVotes,
+    setProgress,
+    upsertVote,
+} from '../lib/api'
+import { getSession } from '../lib/storage'
+import type { Category, Dish } from '../lib/types'
+
+type FlatDish = {
+    dish: Dish
+    category: Category
+    globalIndex: number
+}
+
+export function VotingPage() {
+    const { slug = '' } = useParams()
+    const navigate = useNavigate()
+    const session = getSession(slug)
+    const { bundle, loading } = useRoomSync(slug, Boolean(session))
+    const [scores, setScores] = useState<Record<string, number>>({})
+    const [index, setIndex] = useState(0)
+    const [ready, setReady] = useState(false)
+    const [saving, setSaving] = useState(false)
+    const [confirming, setConfirming] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+
+    useEffect(() => {
+        if (!session) return
+        void (async () => {
+            try {
+                const votes = await getMyVotes(session.session_token)
+                const map: Record<string, number> = {}
+                for (const vote of votes) {
+                    map[`${vote.dish_id}:${vote.criterion_id}`] = Number(vote.score)
+                }
+                setScores(map)
+            } catch (err) {
+                setError(friendlyError(err))
+            } finally {
+                setReady(true)
+            }
+        })()
+    }, [session])
+
+    const flatDishes: FlatDish[] = useMemo(() => {
+        if (!bundle) return []
+        const list: FlatDish[] = []
+        const cats = [...bundle.categories].sort((a, b) => a.sort_order - b.sort_order)
+        let i = 0
+        for (const category of cats) {
+            const dishes = [...category.dishes].sort((a, b) => a.sort_order - b.sort_order)
+            for (const dish of dishes) {
+                list.push({ dish, category, globalIndex: i })
+                i += 1
+            }
+        }
+        return list
+    }, [bundle])
+
+    const unlockedMaxIndex = useMemo(() => {
+        if (!bundle) return -1
+        const unlocked = flatDishes.filter(
+            (item) => item.category.sort_order <= bundle.room.current_category_order,
+        )
+        return unlocked.length - 1
+    }, [bundle, flatDishes])
+
+    useEffect(() => {
+        if (!session || unlockedMaxIndex < 0) return
+        setIndex((current) => Math.min(current, Math.max(0, unlockedMaxIndex)))
+    }, [unlockedMaxIndex, session])
+
+    if (!session) return <Navigate to={`/sala/${slug}`} replace />
+    if (bundle?.room.status === 'lobby') return <Navigate to={`/sala/${slug}/lobby`} replace />
+    if (bundle?.room.status === 'gala') return <Navigate to={`/sala/${slug}/gala`} replace />
+
+    const me = bundle?.participants.find((p) => p.id === session.participant_id)
+    if (me?.voting_completed) {
+        return <Navigate to={`/sala/${slug}/lobby`} replace />
+    }
+
+    const current = flatDishes[index]
+    const categoryDishes = current
+        ? flatDishes.filter((d) => d.category.id === current.category.id)
+        : []
+    const localNumber = current
+        ? categoryDishes.findIndex((d) => d.dish.id === current.dish.id) + 1
+        : 0
+
+    function scoreKey(dishId: string, criterionId: string) {
+        return `${dishId}:${criterionId}`
+    }
+
+    async function onScore(criterionId: string, value: number) {
+        if (!session || !current) return
+        const key = scoreKey(current.dish.id, criterionId)
+        setScores((prev) => ({ ...prev, [key]: value }))
+        setSaving(true)
+        setError(null)
+        try {
+            await upsertVote(session.session_token, current.dish.id, criterionId, value)
+        } catch (err) {
+            setError(friendlyError(err))
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    const dishComplete =
+        !!current &&
+        current.category.criteria.every(
+            (c) => scores[scoreKey(current.dish.id, c.id)] !== undefined,
+        )
+
+    async function goNext() {
+        if (!session || !current || !dishComplete) return
+        const atLastDish = index >= flatDishes.length - 1
+        const atUnlockedEnd = index >= unlockedMaxIndex
+        if (atLastDish) {
+            setConfirming(true)
+            return
+        }
+        if (atUnlockedEnd) {
+            setError('Espera que l\'amfitrió obri la categoria següent.')
+            return
+        }
+        const next = index + 1
+        setIndex(next)
+        await setProgress(session.session_token, next)
+    }
+
+    async function goBack() {
+        if (!session || index === 0) return
+        const prev = index - 1
+        setIndex(prev)
+        await setProgress(session.session_token, prev)
+    }
+
+    async function submitAll() {
+        if (!session) return
+        setSaving(true)
+        try {
+            await completeVoting(session.session_token)
+            navigate(`/sala/${slug}/gracias`)
+        } catch (err) {
+            setError(friendlyError(err))
+            setConfirming(false)
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    if (loading || !ready || !current) {
+        return (
+            <AppShell dense>
+                <p className="text-center text-cream/80">Carregant les teves valoracions…</p>
+            </AppShell>
+        )
+    }
+
+    if (bundle && bundle.room.current_category_order < 1) {
+        return (
+            <AppShell dense>
+                <p className="text-center">Esperant que l&apos;amfitrió obri les votacions…</p>
+            </AppShell>
+        )
+    }
+
+    return (
+        <AppShell dense>
+            <div className="mb-4">
+                <div className="flex items-center justify-between text-sm text-cream/70">
+                    <span>{current.category.name}</span>
+                    <span>
+                        {index + 1} / {flatDishes.length}
+                    </span>
+                </div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+                    <div
+                        className="h-full rounded-full bg-gold transition-all"
+                        style={{ width: `${((index + 1) / flatDishes.length) * 100}%` }}
+                    />
+                </div>
+            </div>
+
+            <AnimatePresence mode="wait">
+                <motion.div
+                    key={current.dish.id}
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.28 }}
+                    className="rounded-3xl border border-gold/25 bg-fir/50 p-5"
+                >
+                    <p className="text-sm uppercase tracking-[0.2em] text-gold/80">
+                        {current.category.name} {localNumber} de {categoryDishes.length}
+                    </p>
+                    <h1 className="mt-2 font-display text-3xl text-cream">{current.dish.label}</h1>
+                    <p className="mt-1 text-sm text-cream/70">
+                        Valora tots els criteris per continuar.
+                    </p>
+
+                    <div className="mt-5 space-y-3">
+                        {[...current.category.criteria]
+                            .sort((a, b) => a.sort_order - b.sort_order)
+                            .map((criterion) => (
+                                <StarRating
+                                    key={criterion.id}
+                                    label={criterion.name}
+                                    value={scores[scoreKey(current.dish.id, criterion.id)] ?? null}
+                                    onChange={(value) => void onScore(criterion.id, value)}
+                                />
+                            ))}
+                    </div>
+                </motion.div>
+            </AnimatePresence>
+
+            <div className="mt-5 flex gap-3">
+                <Button variant="ghost" className="flex-1" disabled={index === 0} onClick={() => void goBack()}>
+                    Enrere
+                </Button>
+                <Button className="flex-1" disabled={!dishComplete || saving} onClick={() => void goNext()}>
+                    {index >= flatDishes.length - 1
+                        ? 'Lliurar'
+                        : index >= unlockedMaxIndex
+                          ? 'Esperar categoria'
+                          : 'Plat següent'}
+                </Button>
+            </div>
+
+            {bundle &&
+                bundle.room.current_category_order <
+                    Math.max(...bundle.categories.map((c) => c.sort_order)) &&
+                index >= unlockedMaxIndex && (
+                    <p className="mt-3 text-center text-sm text-cream/70">
+                        Has arribat al final de la categoria oberta. L&apos;amfitrió desbloquejarà la
+                        següent.
+                    </p>
+                )}
+
+            {error && <p className="mt-3 text-center text-sm text-holly">{error}</p>}
+            {saving && <p className="mt-2 text-center text-xs text-cream/60">Desant…</p>}
+
+            {confirming && (
+                <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-4 sm:items-center">
+                    <div className="w-full max-w-md rounded-3xl bg-cream p-5 text-pine">
+                        <h2 className="font-display text-2xl">Lliurar totes les votacions?</h2>
+                        <p className="mt-2 text-sm text-warm">
+                            Podràs esperar la gala, però ja no podràs canviar les puntuacions.
+                        </p>
+                        <div className="mt-4 flex gap-3">
+                            <Button variant="ghost" className="flex-1 !text-pine" onClick={() => setConfirming(false)}>
+                                Continuar editant
+                            </Button>
+                            <Button className="flex-1" onClick={() => void submitAll()}>
+                                Confirmar
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </AppShell>
+    )
+}

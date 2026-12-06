@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@theme {
+    --color-holly: #A52A32;
+    --color-fir: #234C38;
+    --color-pine: #173B2D;
+    --color-cream: #F7F0E3;
+    --color-snow: #FFFDF8;
+    --color-gold: #D4AF69;
+    --color-warm: #795B45;
+    --font-display: "Fraunces", Georgia, serif;
+    --font-body: "Source Sans 3", system-ui, sans-serif;
+}
+
+@layer base {
+    html,
+    body,
+    #root {
+        min-height: 100%;
+    }
+
+    body {
+        margin: 0;
+        font-family: var(--font-body);
+        color: var(--color-cream);
+        background: var(--color-pine);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+
+    button,
+    input {
+        font: inherit;
+    }
+
+    *:focus-visible {
+        outline: 2px solid var(--color-gold);
+        outline-offset: 2px;
+    }
+}
+
+@layer utilities {
+    .font-display {
+        font-family: var(--font-display);
+    }
+
+    .paper-texture {
+        background-image:
+            radial-gradient(ellipse at 20% 10%, rgba(212, 175, 105, 0.12), transparent 45%),
+            radial-gradient(ellipse at 80% 0%, rgba(165, 42, 50, 0.1), transparent 40%),
+            linear-gradient(180deg, rgba(35, 76, 56, 0.35), transparent 30%),
+            url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+    }
+
+    .postcard-frame {
+        border: 1px solid rgba(212, 175, 105, 0.35);
+        box-shadow:
+            inset 0 0 0 1px rgba(247, 240, 227, 0.08),
+            0 18px 50px rgba(0, 0, 0, 0.28);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
