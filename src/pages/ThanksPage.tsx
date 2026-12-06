@@ -4,14 +4,19 @@ import { VoteCounter } from '../components/gala/VoteCounter'
 import { AppShell } from '../components/layout/AppShell'
 import { Button } from '../components/ui/Button'
 import { useGalaSync } from '../hooks/useGalaSync'
+import { useRoomSync } from '../hooks/useRoomSync'
 import { getSession } from '../lib/storage'
 
 export function ThanksPage() {
     const { slug = '' } = useParams()
     const session = getSession(slug)
     const sync = useGalaSync(slug, Boolean(session))
+    const { bundle } = useRoomSync(slug, Boolean(session), 1000)
 
     if (!session) return <Navigate to={`/sala/${slug}`} replace />
+    if (bundle?.room.status === 'gala') {
+        return <Navigate to={`/sala/${slug}/gala`} replace />
+    }
 
     return (
         <AppShell>

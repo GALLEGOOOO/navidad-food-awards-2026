@@ -175,9 +175,13 @@ export async function adminFinishRoom(adminToken: string) {
     return data
 }
 
-export async function adminResetRoom(adminToken: string) {
+export async function adminResetRoom(
+    adminToken: string,
+    categories?: ContestCategorySlug[],
+) {
     const { data, error } = await supabase.rpc('admin_reset_room', {
         p_admin_token: adminToken,
+        p_categories: categories ?? null,
     })
     if (error) rpcError(error)
     return data

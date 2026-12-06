@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { AppShell } from '../components/layout/AppShell'
 import { Button } from '../components/ui/Button'
+import { useRoomSync } from '../hooks/useRoomSync'
 import { adminToggleReveal, friendlyError, getResults } from '../lib/api'
 import { assignRanks, formatPlace, formatScore } from '../lib/scoring'
 import { getAdminToken, getSession } from '../lib/storage'
@@ -12,6 +13,7 @@ export function ResultsPage() {
     const { slug = '' } = useParams()
     const session = getSession(slug)
     const adminToken = getAdminToken(slug)
+    const { bundle } = useRoomSync(slug, Boolean(session), 1500)
     const [results, setResults] = useState<ResultsPayload | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [busy, setBusy] = useState(false)
@@ -31,6 +33,9 @@ export function ResultsPage() {
     }, [slug, session?.session_token])
 
     if (!session) return <Navigate to={`/sala/${slug}`} replace />
+    if (bundle?.room.status === 'gala') {
+        return <Navigate to={`/sala/${slug}/gala`} replace />
+    }
 
     async function toggleEye() {
         if (!adminToken) return

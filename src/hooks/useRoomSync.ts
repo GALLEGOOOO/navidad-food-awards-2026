@@ -3,7 +3,7 @@ import { getRoomBundle, heartbeat } from '../lib/api'
 import { getSession } from '../lib/storage'
 import type { RoomBundle } from '../lib/types'
 
-export function useRoomSync(slug: string, enabled = true) {
+export function useRoomSync(slug: string, enabled = true, pollMs = 2500) {
     const [bundle, setBundle] = useState<RoomBundle | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [loading, setLoading] = useState(true)
@@ -27,7 +27,7 @@ export function useRoomSync(slug: string, enabled = true) {
         void refresh()
         const poll = window.setInterval(() => {
             void refresh()
-        }, 2500)
+        }, pollMs)
 
         const beat = window.setInterval(() => {
             const session = getSession(slug)
@@ -40,7 +40,7 @@ export function useRoomSync(slug: string, enabled = true) {
             window.clearInterval(poll)
             window.clearInterval(beat)
         }
-    }, [refresh, slug, enabled])
+    }, [refresh, slug, enabled, pollMs])
 
     return { bundle, error, loading, refresh }
 }

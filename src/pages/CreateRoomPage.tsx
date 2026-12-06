@@ -7,8 +7,16 @@ import { saveAdminToken, saveSession } from '../lib/storage'
 
 const CATEGORY_OPTIONS: Array<{ slug: ContestCategorySlug; label: string; hint: string }> = [
     { slug: 'tapas', label: 'Tapes', hint: '4 plats · Originalitat, Presentació, Gust' },
-    { slug: 'canelones', label: 'Canelons', hint: '3 plats · Textura, Presentació, Gust, Baixamel' },
-    { slug: 'postres', label: 'Postres', hint: '3 plats · Originalitat, Gust, Presentació' },
+    {
+        slug: 'canelones',
+        label: 'Canelons',
+        hint: 'Gemma · Nuria/Adelaide/Carles · Eva/David/Erik',
+    },
+    {
+        slug: 'postres',
+        label: 'Postres',
+        hint: 'Gemma · Nuria/Adelaide/Carles · Eva/David/Erik',
+    },
 ]
 
 export function CreateRoomPage() {
