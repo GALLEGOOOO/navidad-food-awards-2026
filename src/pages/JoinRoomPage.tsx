@@ -88,23 +88,21 @@ export function JoinRoomPage() {
 
     return (
         <AppShell>
-            <Link to="/" className="text-sm tracking-wide text-copper hover:text-gold">
+            <Link to="/" className="text-sm text-gold/80 hover:text-gold">
                 ← Inici
             </Link>
-            <h1 className="brand-title mt-4 text-3xl">
+            <h1 className="mt-4 font-display text-3xl text-cream">
                 {roomTitle || 'Entrar a la sala'}
             </h1>
-            <p className="mt-2 text-sm text-cream/70">Només cal el teu nom. Sense comptes ni contrasenyes.</p>
+            <p className="mt-2 text-cream/75">Només cal el teu nom. Sense comptes ni contrasenyes.</p>
 
             <form onSubmit={onSubmit} className="mt-6 space-y-4">
                 <label className="block">
-                    <span className="mb-2 block text-xs uppercase tracking-[0.2em] text-copper">
-                        El teu nom
-                    </span>
+                    <span className="mb-1 block text-sm text-gold/90">El teu nom</span>
                     <input
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        className="cream-pill"
+                        className="min-h-12 w-full rounded-2xl border border-gold/25 bg-snow px-4 text-pine"
                         placeholder="Com et diem a la taula"
                         required
                         minLength={2}

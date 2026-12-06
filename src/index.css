@@ -1,16 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-    --color-holly: #B85C4A;
-    --color-coral: #C4785A;
-    --color-fir: #1F4A38;
-    --color-pine: #16382C;
-    --color-deep: #0F2A21;
-    --color-cream: #F3EADF;
+    --color-holly: #A52A32;
+    --color-fir: #234C38;
+    --color-pine: #173B2D;
+    --color-cream: #F7F0E3;
     --color-snow: #FFFDF8;
     --color-gold: #D4AF69;
-    --color-copper: #C4A484;
-    --color-warm: #7A5C48;
+    --color-warm: #795B45;
     --font-display: "Fraunces", Georgia, serif;
     --font-body: "Source Sans 3", system-ui, sans-serif;
 }
@@ -26,11 +23,7 @@
         margin: 0;
         font-family: var(--font-body);
         color: var(--color-cream);
-        background:
-            radial-gradient(ellipse at 50% -10%, rgba(196, 120, 90, 0.18), transparent 42%),
-            radial-gradient(ellipse at 80% 20%, rgba(212, 175, 105, 0.08), transparent 35%),
-            linear-gradient(180deg, #1a4334 0%, var(--color-pine) 42%, var(--color-deep) 100%);
-        background-attachment: fixed;
+        background: var(--color-pine);
         -webkit-font-smoothing: antialiased;
         text-rendering: optimizeLegibility;
     }
@@ -51,74 +44,19 @@
         font-family: var(--font-display);
     }
 
-    .brand-title {
-        font-family: var(--font-display);
-        letter-spacing: 0.04em;
-        font-weight: 600;
-        color: var(--color-cream);
-        text-shadow: 0 2px 24px rgba(0, 0, 0, 0.25);
+    .paper-texture {
+        background-image:
+            radial-gradient(ellipse at 20% 10%, rgba(212, 175, 105, 0.12), transparent 45%),
+            radial-gradient(ellipse at 80% 0%, rgba(165, 42, 50, 0.1), transparent 40%),
+            linear-gradient(180deg, rgba(35, 76, 56, 0.35), transparent 30%),
+            url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
     }
 
-    .village-shelf {
-        position: relative;
-        border-radius: 1.75rem 1.75rem 1.25rem 1.25rem;
-        overflow: hidden;
+    .postcard-frame {
+        border: 1px solid rgba(212, 175, 105, 0.35);
         box-shadow:
-            0 24px 60px rgba(0, 0, 0, 0.35),
-            inset 0 1px 0 rgba(255, 253, 248, 0.12);
-    }
-
-    .village-shelf::after {
-        content: "";
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: -1px;
-        height: 28px;
-        background:
-            radial-gradient(circle at 10% 0, transparent 10px, #fffdf8 11px) 0 0 / 28px 28px repeat-x,
-            linear-gradient(#fffdf8, #fffdf8);
-        opacity: 0.95;
-        pointer-events: none;
-    }
-
-    .soft-panel {
-        background: rgba(31, 74, 56, 0.45);
-        border: 1px solid rgba(212, 175, 105, 0.22);
-        box-shadow:
-            inset 0 1px 0 rgba(255, 253, 248, 0.06),
-            0 12px 40px rgba(0, 0, 0, 0.2);
-        backdrop-filter: blur(10px);
-    }
-
-    .cream-pill {
-        min-height: 3.25rem;
-        width: 100%;
-        border-radius: 9999px;
-        border: 1px solid rgba(121, 91, 69, 0.12);
-        background: var(--color-snow);
-        color: var(--color-pine);
-        padding: 0.75rem 1.25rem;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    }
-
-    .cream-pill::placeholder {
-        color: rgba(22, 56, 44, 0.45);
-    }
-
-    .icon-medal {
-        width: 4.5rem;
-        height: 4.5rem;
-        border-radius: 9999px;
-        background:
-            radial-gradient(circle at 35% 30%, rgba(255, 253, 248, 0.2), transparent 45%),
-            linear-gradient(160deg, #1f4a38, #16382c);
-        border: 2px solid rgba(196, 164, 132, 0.55);
-        box-shadow:
-            0 10px 24px rgba(0, 0, 0, 0.28),
-            inset 0 1px 0 rgba(255, 253, 248, 0.15);
-        display: grid;
-        place-items: center;
+            inset 0 0 0 1px rgba(247, 240, 227, 0.08),
+            0 18px 50px rgba(0, 0, 0, 0.28);
     }
 }
 
