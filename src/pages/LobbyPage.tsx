@@ -17,7 +17,11 @@ export function LobbyPage() {
     const session = getSession(slug)
     const adminToken = getAdminToken(slug)
     const { bundle, loading, error, refresh } = useRoomSync(slug, Boolean(session))
-    const sync = useGalaSync(slug, Boolean(session) && bundle?.room.status === 'voting')
+    const sync = useGalaSync(
+        slug,
+        Boolean(session) &&
+            (bundle?.room.status === 'voting' || bundle?.room.status === 'lobby'),
+    )
     const [busy, setBusy] = useState(false)
     const [message, setMessage] = useState<string | null>(null)
 
