@@ -7,8 +7,18 @@ export interface RoomPublic {
     status: RoomStatus
     current_category_order: number
     gala_step: number
+    gala_countdown_ends_at?: string | null
+    gala_step_at?: string | null
     reveal_voter_details: boolean
     created_at: string
+}
+
+export interface GalaSyncState {
+    phase: 'waiting' | 'countdown' | 'gala' | 'finished'
+    completed: number
+    total: number
+    ends_at?: string | null
+    room?: RoomPublic
 }
 
 export interface Criterion {

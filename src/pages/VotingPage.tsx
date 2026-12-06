@@ -4,6 +4,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { AppShell } from '../components/layout/AppShell'
 import { Button } from '../components/ui/Button'
 import { StarRating } from '../components/ui/StarRating'
+import { useGalaSync } from '../hooks/useGalaSync'
 import { useRoomSync } from '../hooks/useRoomSync'
 import {
     adminAdvanceCategory,
@@ -29,6 +30,7 @@ export function VotingPage() {
     const adminToken = getAdminToken(slug)
     const sessionToken = session?.session_token
     const { bundle, loading, refresh } = useRoomSync(slug, Boolean(session))
+    useGalaSync(slug, Boolean(session))
     const [scores, setScores] = useState<Record<string, number>>({})
     const [index, setIndex] = useState(0)
     const [ready, setReady] = useState(false)

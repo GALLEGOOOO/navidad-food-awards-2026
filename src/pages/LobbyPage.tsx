@@ -2,8 +2,11 @@ import { useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { CheckCircle2, Copy, Users } from 'lucide-react'
+import { GalaCountdown } from '../components/gala/GalaCountdown'
+import { VoteCounter } from '../components/gala/VoteCounter'
 import { AppShell } from '../components/layout/AppShell'
 import { Button } from '../components/ui/Button'
+import { useGalaSync } from '../hooks/useGalaSync'
 import { useRoomSync } from '../hooks/useRoomSync'
 import { adminAdvanceCategory, adminStartCompetition, friendlyError } from '../lib/api'
 import { getAdminToken, getSession } from '../lib/storage'
@@ -14,6 +17,7 @@ export function LobbyPage() {
     const session = getSession(slug)
     const adminToken = getAdminToken(slug)
     const { bundle, loading, error, refresh } = useRoomSync(slug, Boolean(session))
+    const sync = useGalaSync(slug, Boolean(session) && bundle?.room.status === 'voting')
     const [busy, setBusy] = useState(false)
     const [message, setMessage] = useState<string | null>(null)
 
@@ -55,8 +59,17 @@ export function LobbyPage() {
         }
     }
 
+    const completed =
+        sync?.completed ??
+        bundle?.participants.filter((p) => p.voting_completed).length ??
+        0
+    const total = sync?.total ?? bundle?.participants.length ?? 0
+
     return (
         <AppShell>
+            {sync?.phase === 'countdown' && sync.ends_at && (
+                <GalaCountdown endsAt={sync.ends_at} />
+            )}
             <div className="text-center">
                 <p className="text-sm uppercase tracking-[0.25em] text-gold/80">Sala d&apos;espera</p>
                 <h1 className="mt-2 font-display text-3xl text-cream">{bundle?.room.name ?? '…'}</h1>
@@ -86,6 +99,12 @@ export function LobbyPage() {
                     className="h-40 w-full object-cover"
                 />
             </div>
+
+            {bundle?.room.status === 'voting' && (
+                <div className="mt-5">
+                    <VoteCounter completed={completed} total={total} />
+                </div>
+            )}
 
             <motion.div
                 className="mt-5 rounded-3xl border border-gold/20 bg-fir/45 p-4"

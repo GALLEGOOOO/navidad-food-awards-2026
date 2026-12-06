@@ -3,11 +3,16 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { Music, SkipForward } from 'lucide-react'
 import { Confetti } from '../components/christmas/Confetti'
+import { PodiumStage } from '../components/gala/PodiumStage'
 import { Button } from '../components/ui/Button'
 import { useRoomSync } from '../hooks/useRoomSync'
-import { adminSetGalaStep, friendlyError, getResults } from '../lib/api'
+import {
+    adminSetGalaStep,
+    advanceGalaAuto,
+    friendlyError,
+    getResults,
+} from '../lib/api'
 import { buildGalaBeats, playSoftChime } from '../lib/gala'
-import { formatPlace, formatScore } from '../lib/scoring'
 import { getAdminToken, getSession } from '../lib/storage'
 import type { ResultsPayload } from '../lib/types'
 
@@ -25,7 +30,7 @@ export function GalaPage() {
         void getResults(slug, session.session_token)
             .then(setResults)
             .catch((err) => setError(friendlyError(err)))
-    }, [slug, session, bundle?.room.gala_step])
+    }, [slug, session?.session_token, bundle?.room.gala_step])
 
     const beats = useMemo(
         () => (results ? buildGalaBeats(results.categories) : []),
@@ -34,6 +39,19 @@ export function GalaPage() {
 
     const step = bundle?.room.gala_step ?? 0
     const beat = beats[Math.min(step, Math.max(beats.length - 1, 0))]
+    const maxStep = Math.max(beats.length - 1, 0)
+
+    // Auto-advance every ~4s so all phones stay on the same podium (Kahoot-like)
+    useEffect(() => {
+        if (!session?.session_token || bundle?.room.status !== 'gala') return
+        if (step >= maxStep) return
+        const id = window.setInterval(() => {
+            void advanceGalaAuto(session.session_token).then((res) => {
+                if (res.advanced) void refresh()
+            })
+        }, 1500)
+        return () => window.clearInterval(id)
+    }, [session?.session_token, bundle?.room.status, step, maxStep, refresh])
 
     if (!session) return <Navigate to={`/sala/${slug}`} replace />
     if (bundle && bundle.room.status === 'lobby') {
@@ -45,7 +63,7 @@ export function GalaPage() {
 
     async function next() {
         if (!adminToken || !beats.length) return
-        const nextStep = Math.min(step + 1, beats.length - 1)
+        const nextStep = Math.min(step + 1, maxStep)
         try {
             await adminSetGalaStep(adminToken, nextStep)
             await refresh()
@@ -55,7 +73,7 @@ export function GalaPage() {
         }
     }
 
-    const showConfetti = beat?.type === 'place' && beat.place === 1
+    const showConfetti = beat?.type === 'podium' && beat.revealedUpTo === 1
 
     return (
         <div className="relative min-h-dvh overflow-hidden bg-pine paper-texture text-cream">
@@ -74,7 +92,10 @@ export function GalaPage() {
                         >
                             <Music className="h-4 w-4" /> Música
                         </Button>
-                        <Link to={`/sala/${slug}/resultados`} className="text-sm text-cream/70 self-center">
+                        <Link
+                            to={`/sala/${slug}/resultados`}
+                            className="self-center text-sm text-cream/70"
+                        >
                             Resultats
                         </Link>
                     </div>
@@ -87,10 +108,10 @@ export function GalaPage() {
                             initial={{ opacity: 0, scale: 0.96, y: 18 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 1.02, y: -12 }}
-                            transition={{ duration: 0.45 }}
+                            transition={{ duration: 0.4 }}
                             className="w-full"
                         >
-                            {!beat || beat.type === 'intro' ? (
+                            {(!beat || beat.type === 'intro') && (
                                 <div>
                                     <p className="text-sm uppercase tracking-[0.3em] text-gold/80">
                                         Moment especial
@@ -101,101 +122,55 @@ export function GalaPage() {
                                     <img
                                         src="/images/christmas-village-hero.jpg"
                                         alt=""
-                                        className="mx-auto mt-6 h-48 w-full max-w-md rounded-[1.5rem] object-cover postcard-frame"
+                                        className="postcard-frame mx-auto mt-6 h-48 w-full max-w-md rounded-[1.5rem] object-cover"
                                     />
                                 </div>
-                            ) : null}
+                            )}
 
                             {beat?.type === 'category-intro' && (
                                 <div>
                                     <p className="text-sm uppercase tracking-[0.28em] text-gold/80">
-                                        Podium · Categoria
+                                        Podium
                                     </p>
                                     <h1 className="mt-3 font-display text-5xl text-cream">
                                         {beat.category.name}
                                     </h1>
                                     <p className="mt-3 text-cream/75">
-                                        Revelarem 3r, 2n i 1r lloc d&apos;aquest concurs
+                                        Primer el 3r, després el 2n i finalment el 1r
                                     </p>
                                 </div>
                             )}
 
-                            {beat?.type === 'place' && (
-                                <div
-                                    className={`rounded-[2rem] border p-6 ${
-                                        beat.place === 1
-                                            ? 'border-gold bg-gradient-to-b from-gold/25 to-fir/40'
-                                            : beat.place === 2
-                                              ? 'border-cream/40 bg-fir/50'
-                                              : 'border-gold/25 bg-pine/60'
-                                    }`}
-                                >
+                            {beat?.type === 'podium' && (
+                                <div>
                                     <p className="text-sm uppercase tracking-[0.25em] text-gold">
-                                        {beat.category.name} ·{' '}
-                                        {beat.place === 1 ? '1r' : beat.place === 2 ? '2n' : '3r'} lloc
-                                        {beat.dishes.some((d) => d.tied) ? ' (empat)' : ''}
+                                        {beat.category.name}
+                                        {beat.revealedUpTo === 3 && ' · 3r lloc'}
+                                        {beat.revealedUpTo === 2 && ' · 2n lloc'}
+                                        {beat.revealedUpTo === 1 && ' · 1r lloc'}
                                     </p>
-                                    <div className="mt-4 space-y-4">
-                                        {beat.dishes.map((dish) => (
-                                            <div key={dish.id}>
-                                                <h1
-                                                    className={`font-display ${
-                                                        beat.place === 1
-                                                            ? 'text-4xl text-gold sm:text-5xl'
-                                                            : 'text-3xl sm:text-4xl'
-                                                    }`}
-                                                >
-                                                    {dish.label}
-                                                </h1>
-                                                <p className="mt-2 text-2xl text-cream">
-                                                    {formatScore(dish.overall_average)} / 5
-                                                </p>
-                                            </div>
-                                        ))}
-                                    </div>
-                                    {beat.place === 1 && (
-                                        <p className="mt-4 font-display text-xl text-gold">
-                                            {beat.dishes.length > 1
-                                                ? 'Enhorabona als plats campions!'
-                                                : 'Enhorabona al plat campió!'}
+                                    <PodiumStage
+                                        ranked={beat.ranked}
+                                        revealedUpTo={beat.revealedUpTo}
+                                    />
+                                    {beat.revealedUpTo === 1 && (
+                                        <p className="mt-6 font-display text-xl text-gold">
+                                            Enhorabona!
                                         </p>
                                     )}
                                 </div>
                             )}
 
-                            {beat?.type === 'category-table' && (
-                                <div className="rounded-[1.75rem] border border-gold/25 bg-fir/45 p-5 text-left">
-                                    <h2 className="font-display text-2xl text-gold">
-                                        Classificació · {beat.category.name}
-                                    </h2>
-                                    <ul className="mt-4 space-y-2">
-                                        {beat.category.dishes.map((dish) => (
-                                            <li
-                                                key={dish.id}
-                                                className="flex items-center justify-between rounded-2xl bg-pine/50 px-3 py-2"
-                                            >
-                                                <span>
-                                                    {formatPlace(dish.rank)} {dish.label}
-                                                    {dish.tied ? ' · empat' : ''}
-                                                </span>
-                                                <span className="text-gold">
-                                                    {formatScore(dish.overall_average)}
-                                                </span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            )}
-
                             {beat?.type === 'finale' && (
                                 <div>
-                                    <h1 className="font-display text-4xl text-gold">
-                                        Bon Nadal!
-                                    </h1>
+                                    <h1 className="font-display text-4xl text-gold">Bon Nadal!</h1>
                                     <p className="mt-3 text-cream/80">
                                         Gràcies per cuinar, votar i celebrar junts.
                                     </p>
-                                    <Link to={`/sala/${slug}/resultados`} className="mt-6 inline-block">
+                                    <Link
+                                        to={`/sala/${slug}/resultados`}
+                                        className="mt-6 inline-block"
+                                    >
                                         <Button>Veure resultats complets</Button>
                                     </Link>
                                 </div>
@@ -209,9 +184,9 @@ export function GalaPage() {
                         <SkipForward className="h-4 w-4" /> Següent revelació
                     </Button>
                 )}
-                {!adminToken && (
+                {!adminToken && beat?.type !== 'finale' && (
                     <p className="mt-4 text-center text-sm text-cream/60">
-                        L&apos;amfitrió controla el ritme de la gala…
+                        Tothom veu el mateix podium en directe…
                     </p>
                 )}
                 {error && <p className="mt-2 text-center text-sm text-holly">{error}</p>}

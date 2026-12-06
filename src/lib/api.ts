@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import type {
+    GalaSyncState,
     ParticipantSession,
     ResultsPayload,
     RoomBundle,
@@ -121,6 +122,22 @@ export async function adminAdvanceCategory(adminToken: string) {
     })
     if (error) rpcError(error)
     return data
+}
+
+export async function syncGalaReady(sessionToken: string) {
+    const { data, error } = await supabase.rpc('sync_gala_ready', {
+        p_session_token: sessionToken,
+    })
+    if (error) rpcError(error)
+    return data as GalaSyncState
+}
+
+export async function advanceGalaAuto(sessionToken: string) {
+    const { data, error } = await supabase.rpc('advance_gala_auto', {
+        p_session_token: sessionToken,
+    })
+    if (error) rpcError(error)
+    return data as { gala_step: number; advanced: boolean }
 }
 
 export async function adminStartGala(adminToken: string, force = false) {

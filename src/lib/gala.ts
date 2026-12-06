@@ -5,15 +5,15 @@ export type GalaBeat =
     | { type: 'intro' }
     | { type: 'category-intro'; category: CategoryResult }
     | {
-          type: 'place'
+          type: 'podium'
           category: CategoryResult
-          place: 3 | 2 | 1
-          dishes: DishResult[]
+          /** Places revealed so far: 3 only, then 3+2, then 3+2+1 */
+          revealedUpTo: 3 | 2 | 1
+          ranked: DishResult[]
       }
-    | { type: 'category-table'; category: CategoryResult }
     | { type: 'finale' }
 
-/** One podium (3r → 2n → 1r) per category. Skips empty places; shows all tied dishes together. */
+/** Kahoot-style: intro → category → podium 3r → 2n → 1r (per category). */
 export function buildGalaBeats(categories: CategoryResult[]): GalaBeat[] {
     const beats: GalaBeat[] = [{ type: 'intro' }]
     const sorted = [...categories].sort((a, b) => a.sort_order - b.sort_order)
@@ -23,22 +23,24 @@ export function buildGalaBeats(categories: CategoryResult[]): GalaBeat[] {
         const cat = { ...category, dishes: ranked }
         beats.push({ type: 'category-intro', category: cat })
 
-        for (const place of [3, 2, 1] as const) {
-            const dishes = ranked.filter((d) => d.rank === place)
-            if (dishes.length === 0) continue
+        for (const revealedUpTo of [3, 2, 1] as const) {
+            const hasPlace = ranked.some((d) => d.rank === revealedUpTo)
+            if (!hasPlace) continue
             beats.push({
-                type: 'place',
+                type: 'podium',
                 category: cat,
-                place,
-                dishes,
+                revealedUpTo,
+                ranked,
             })
         }
-
-        beats.push({ type: 'category-table', category: cat })
     }
 
     beats.push({ type: 'finale' })
     return beats
+}
+
+export function dishesForPlace(ranked: DishResult[], place: number): DishResult[] {
+    return ranked.filter((d) => d.rank === place)
 }
 
 export function playSoftChime() {
@@ -64,6 +66,6 @@ export function playSoftChime() {
         })
         window.setTimeout(() => void ctx.close(), 2000)
     } catch {
-        // autoplay / unsupported — ignore
+        // ignore
     }
 }
