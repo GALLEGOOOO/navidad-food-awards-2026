@@ -2,8 +2,11 @@ import { useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { CheckCircle2, Copy, Users } from 'lucide-react'
+import { CategoryMedals } from '../components/christmas/CategoryMedals'
+import { VillageHero } from '../components/christmas/VillageHero'
 import { AppShell } from '../components/layout/AppShell'
 import { Button } from '../components/ui/Button'
+import type { ContestCategorySlug } from '../lib/api'
 import { useRoomSync } from '../hooks/useRoomSync'
 import { adminAdvanceCategory, adminStartCompetition, friendlyError } from '../lib/api'
 import { getAdminToken, getSession } from '../lib/storage'
@@ -55,41 +58,36 @@ export function LobbyPage() {
         }
     }
 
+    const activeSlugs = (bundle?.categories ?? [])
+        .map((c) => c.slug)
+        .filter((s): s is ContestCategorySlug =>
+            s === 'tapas' || s === 'canelones' || s === 'postres',
+        )
+
     return (
         <AppShell>
             <div className="text-center">
-                <p className="text-sm uppercase tracking-[0.25em] text-gold/80">Sala d&apos;espera</p>
-                <h1 className="mt-2 font-display text-3xl text-cream">{bundle?.room.name ?? '…'}</h1>
-                <p className="mt-2 text-cream/75">
+                <p className="text-[11px] uppercase tracking-[0.35em] text-copper">Sala d&apos;espera</p>
+                <h1 className="brand-title mt-2 text-3xl">{bundle?.room.name ?? '…'}</h1>
+                <p className="mt-2 text-sm text-cream/75">
                     Hola, <span className="text-gold">{session.name}</span>. L&apos;amfitrió iniciarà la
                     competició.
                 </p>
-                {bundle && bundle.categories.length > 0 && (
-                    <p className="mt-2 text-sm text-gold/85">
-                        Concursos:{' '}
-                        {bundle.categories
-                            .slice()
-                            .sort((a, b) => a.sort_order - b.sort_order)
-                            .map((c) => c.name)
-                            .join(' · ')}
-                        {' · '}
-                        {bundle.categories.length} podium
-                        {bundle.categories.length === 1 ? '' : 's'}
-                    </p>
-                )}
             </div>
 
-            <div className="postcard-frame mt-5 overflow-hidden rounded-[1.5rem]">
-                <img
-                    src="/images/christmas-village-hero.jpg"
-                    alt=""
-                    className="h-40 w-full object-cover"
-                />
+            <div className="mt-4">
+                <VillageHero compact />
             </div>
+
+            {activeSlugs.length > 0 && (
+                <div className="mt-5">
+                    <CategoryMedals active={activeSlugs} />
+                </div>
+            )}
 
             <motion.div
-                className="mt-5 rounded-3xl border border-gold/20 bg-fir/45 p-4"
-                animate={{ opacity: [0.85, 1, 0.85] }}
+                className="soft-panel mt-5 rounded-[1.75rem] p-4"
+                animate={{ opacity: [0.88, 1, 0.88] }}
                 transition={{ duration: 2.8, repeat: Infinity }}
             >
                 <div className="flex items-center justify-between">
@@ -122,8 +120,8 @@ export function LobbyPage() {
             </motion.div>
 
             {adminToken && (
-                <div className="mt-5 space-y-3 rounded-3xl border border-gold/30 bg-pine/60 p-4">
-                    <p className="text-sm text-cream/80">Panel ràpid d&apos;amfitrió</p>
+                <div className="soft-panel mt-5 space-y-3 rounded-[1.75rem] p-4">
+                    <p className="text-xs uppercase tracking-[0.2em] text-copper">Panel amfitrió</p>
                     <Button variant="secondary" className="w-full" onClick={() => void copyLink()}>
                         <Copy className="h-4 w-4" /> Copiar enllaç d&apos;invitació
                     </Button>

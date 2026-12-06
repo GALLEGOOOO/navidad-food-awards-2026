@@ -1,14 +1,20 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { VillageHero } from '../components/christmas/VillageHero'
 import { AppShell } from '../components/layout/AppShell'
 import { Button } from '../components/ui/Button'
 import { createRoom, friendlyError, type ContestCategorySlug } from '../lib/api'
 import { saveAdminToken, saveSession } from '../lib/storage'
 
-const CATEGORY_OPTIONS: Array<{ slug: ContestCategorySlug; label: string; hint: string }> = [
-    { slug: 'tapas', label: 'Tapes', hint: '4 plats · Originalitat, Presentació, Gust' },
-    { slug: 'canelones', label: 'Canelons', hint: '3 plats · Textura, Presentació, Gust, Baixamel' },
-    { slug: 'postres', label: 'Postres', hint: '3 plats · Originalitat, Gust, Presentació' },
+const CATEGORY_OPTIONS: Array<{
+    slug: ContestCategorySlug
+    label: string
+    hint: string
+    emoji: string
+}> = [
+    { slug: 'tapas', label: 'Tapes', hint: '4 plats', emoji: '🧀' },
+    { slug: 'canelones', label: 'Canelons', hint: '3 plats', emoji: '🍝' },
+    { slug: 'postres', label: 'Postres', hint: '3 plats', emoji: '🍮' },
 ]
 
 export function CreateRoomPage() {
@@ -63,75 +69,74 @@ export function CreateRoomPage() {
 
     return (
         <AppShell>
-            <Link to="/" className="text-sm text-gold/80 hover:text-gold">
+            <Link to="/" className="text-sm tracking-wide text-copper hover:text-gold">
                 ← Tornar
             </Link>
-            <h1 className="mt-4 font-display text-3xl text-cream">Crear sala</h1>
-            <p className="mt-2 text-cream/75">
-                Tria quins concursos vols fer. Cada categoria tindrà el seu propi podium (3r, 2n i
-                1r).
+            <h1 className="brand-title mt-3 text-3xl">Crear sala</h1>
+            <p className="mt-2 text-sm text-cream/70">
+                Tria quins concursos vols. Cada un tindrà el seu podium.
             </p>
 
-            <form onSubmit={onSubmit} className="mt-6 space-y-4">
+            <div className="mt-4">
+                <VillageHero compact />
+            </div>
+
+            <form onSubmit={onSubmit} className="mt-5 space-y-4">
                 <label className="block">
-                    <span className="mb-1 block text-sm text-gold/90">Nom de la competició</span>
+                    <span className="mb-2 block text-xs uppercase tracking-[0.2em] text-copper">
+                        Nom de la competició
+                    </span>
                     <input
                         value={roomName}
                         onChange={(e) => setRoomName(e.target.value)}
-                        className="min-h-12 w-full rounded-2xl border border-gold/25 bg-snow px-4 text-pine"
+                        className="cream-pill"
                         required
                         minLength={2}
                     />
                 </label>
                 <label className="block">
-                    <span className="mb-1 block text-sm text-gold/90">El teu nom</span>
+                    <span className="mb-2 block text-xs uppercase tracking-[0.2em] text-copper">
+                        El teu nom
+                    </span>
                     <input
                         value={adminName}
                         onChange={(e) => setAdminName(e.target.value)}
-                        className="min-h-12 w-full rounded-2xl border border-gold/25 bg-snow px-4 text-pine"
+                        className="cream-pill"
                         placeholder="Ex. Arnau"
                         required
                         minLength={2}
                     />
                 </label>
 
-                <fieldset className="rounded-3xl border border-gold/25 bg-fir/40 p-4">
-                    <legend className="px-1 text-sm text-gold/90">Concursos d&apos;aquesta sala</legend>
-                    <p className="mb-3 text-xs text-cream/65">
-                        Pots marcar-ne un, dos o tres. No cal fer-los tots.
-                    </p>
-                    <div className="space-y-2">
+                <fieldset className="soft-panel rounded-[1.75rem] p-4">
+                    <legend className="px-1 text-xs uppercase tracking-[0.2em] text-copper">
+                        Concursos
+                    </legend>
+                    <div className="mt-2 grid grid-cols-3 gap-2">
                         {CATEGORY_OPTIONS.map((option) => {
                             const checked = categories.includes(option.slug)
                             return (
-                                <label
+                                <button
                                     key={option.slug}
-                                    className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-3 py-3 ${
+                                    type="button"
+                                    onClick={() => toggleCategory(option.slug)}
+                                    className={`flex flex-col items-center gap-2 rounded-2xl border px-2 py-3 transition ${
                                         checked
-                                            ? 'border-gold/50 bg-pine/60'
-                                            : 'border-white/10 bg-pine/30'
+                                            ? 'border-copper/60 bg-pine/70 shadow-[0_8px_20px_rgba(0,0,0,0.2)]'
+                                            : 'border-white/10 bg-deep/30 opacity-70'
                                     }`}
                                 >
-                                    <input
-                                        type="checkbox"
-                                        className="mt-1 h-5 w-5 accent-[#D4AF69]"
-                                        checked={checked}
-                                        onChange={() => toggleCategory(option.slug)}
-                                    />
-                                    <span>
-                                        <span className="block font-display text-lg text-cream">
-                                            {option.label}
-                                        </span>
-                                        <span className="block text-xs text-cream/65">{option.hint}</span>
-                                    </span>
-                                </label>
+                                    <span className="icon-medal text-xl">{option.emoji}</span>
+                                    <span className="font-display text-sm text-cream">{option.label}</span>
+                                    <span className="text-[10px] text-cream/55">{option.hint}</span>
+                                </button>
                             )
                         })}
                     </div>
                 </fieldset>
 
                 {error && (
-                    <p className="rounded-xl bg-holly/20 px-3 py-2 text-sm text-cream">{error}</p>
+                    <p className="rounded-2xl bg-holly/20 px-3 py-2 text-sm text-cream">{error}</p>
                 )}
                 <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? 'Creant…' : 'Crear i entrar'}
