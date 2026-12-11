@@ -30,10 +30,10 @@ function Slot({
                     {dishes.map((dish) => (
                         <div key={dish.id} className="mb-2">
                             <p
-                                className={`font-display leading-tight ${
+                                className={`break-words font-display leading-tight hyphens-auto ${
                                     place === 1
-                                        ? 'text-lg text-gold sm:text-xl'
-                                        : 'text-sm text-cream sm:text-base'
+                                        ? 'text-sm text-gold sm:text-xl'
+                                        : 'text-xs text-cream sm:text-base'
                                 }`}
                             >
                                 {dish.label}

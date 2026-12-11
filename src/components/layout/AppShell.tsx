@@ -14,7 +14,17 @@ export function AppShell({
             <Snowfall count={dense ? 18 : 40} />
             <DecorCorner position="tl" />
             <DecorCorner position="tr" />
-            <div className={`relative z-10 mx-auto w-full max-w-lg px-4 ${dense ? 'py-4' : 'py-6'} pb-10`}>
+            <div
+                className={`relative z-10 mx-auto w-full max-w-lg px-4 ${dense ? 'py-4' : 'py-6'} pb-10`}
+                style={{
+                    paddingLeft: 'max(1rem, env(safe-area-inset-left))',
+                    paddingRight: 'max(1rem, env(safe-area-inset-right))',
+                    paddingBottom: 'max(2.5rem, env(safe-area-inset-bottom))',
+                    paddingTop: dense
+                        ? 'max(1rem, env(safe-area-inset-top))'
+                        : 'max(1.5rem, env(safe-area-inset-top))',
+                }}
+            >
                 {children}
             </div>
         </div>

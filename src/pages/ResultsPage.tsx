@@ -97,9 +97,9 @@ export function ResultsPage() {
                             <ul className="mt-3 space-y-3">
                                 {ranked.map((dish) => (
                                     <li key={dish.id} className="rounded-2xl bg-pine/55 p-3">
-                                        <div className="flex items-center justify-between gap-3">
-                                            <div>
-                                                <p className="font-semibold">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="min-w-0 flex-1">
+                                                <p className="break-words font-semibold leading-snug">
                                                     {formatPlace(dish.rank)} {dish.label}
                                                     {dish.tied ? ' · empat' : ''}
                                                 </p>
@@ -107,7 +107,7 @@ export function ResultsPage() {
                                                     {dish.vote_count} vot(s)
                                                 </p>
                                             </div>
-                                            <p className="text-xl text-gold">
+                                            <p className="shrink-0 text-xl text-gold">
                                                 {formatScore(dish.overall_average)}
                                             </p>
                                         </div>

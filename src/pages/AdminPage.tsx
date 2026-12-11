@@ -201,12 +201,15 @@ export function AdminPage() {
                 <h2 className="font-display text-xl">Participants</h2>
                 <ul className="mt-3 space-y-2">
                     {(bundle?.participants ?? []).map((p) => (
-                        <li key={p.id} className="flex justify-between text-sm">
-                            <span>
+                        <li
+                            key={p.id}
+                            className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm"
+                        >
+                            <span className="min-w-0 break-words">
                                 {p.name}
                                 {p.is_admin ? ' ★' : ''}
                             </span>
-                            <span className="text-cream/70">
+                            <span className="shrink-0 text-cream/70">
                                 {p.voting_completed ? 'vot lliurat' : 'pendent'} ·{' '}
                                 {p.is_connected ? 'online' : 'offline'}
                             </span>

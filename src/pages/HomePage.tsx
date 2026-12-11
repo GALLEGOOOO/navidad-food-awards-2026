@@ -7,7 +7,7 @@ export function HomePage() {
         <AppShell>
             <header className="mb-5 text-center">
                 <p className="mb-2 text-sm uppercase tracking-[0.28em] text-gold/80">Nadal 2026</p>
-                <h1 className="font-display text-4xl leading-tight text-cream sm:text-5xl">
+                <h1 className="text-balance font-display text-4xl leading-tight text-cream sm:text-5xl">
                     Food Awards
                 </h1>
                 <p className="mx-auto mt-3 max-w-sm text-base text-cream/80">

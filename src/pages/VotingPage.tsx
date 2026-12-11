@@ -270,7 +270,9 @@ export function VotingPage() {
                     <p className="text-sm uppercase tracking-[0.2em] text-gold/80">
                         {current.category.name} {localNumber} de {categoryDishes.length}
                     </p>
-                    <h1 className="mt-2 font-display text-3xl text-cream">{current.dish.label}</h1>
+                    <h1 className="mt-2 break-words font-display text-2xl leading-tight text-cream sm:text-3xl">
+                        {current.dish.label}
+                    </h1>
                     <p className="mt-1 text-sm text-cream/70">
                         Valora tots els criteris per continuar.
                     </p>
@@ -294,12 +296,16 @@ export function VotingPage() {
                 <Button variant="ghost" className="flex-1" disabled={index === 0} onClick={() => void goBack()}>
                     Enrere
                 </Button>
-                <Button className="flex-1" disabled={!dishComplete || saving} onClick={() => void goNext()}>
+                <Button
+                    className="flex-1 px-3 text-sm leading-tight sm:text-base"
+                    disabled={!dishComplete || saving}
+                    onClick={() => void goNext()}
+                >
                     {index >= flatDishes.length - 1
                         ? 'Lliurar'
                         : index >= unlockedMaxIndex
-                          ? 'Esperar categoria'
-                          : 'Plat següent'}
+                          ? 'Esperar…'
+                          : 'Següent'}
                 </Button>
             </div>
 
@@ -326,17 +332,24 @@ export function VotingPage() {
             {saving && <p className="mt-2 text-center text-xs text-cream/60">Desant…</p>}
 
             {confirming && (
-                <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-4 sm:items-center">
+                <div
+                    className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-4 sm:items-center"
+                    style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+                >
                     <div className="w-full max-w-md rounded-3xl bg-cream p-5 text-pine">
                         <h2 className="font-display text-2xl">Lliurar totes les votacions?</h2>
                         <p className="mt-2 text-sm text-warm">
                             Podràs esperar la gala, però ja no podràs canviar les puntuacions.
                         </p>
-                        <div className="mt-4 flex gap-3">
-                            <Button variant="ghost" className="flex-1 !text-pine" onClick={() => setConfirming(false)}>
+                        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:gap-3">
+                            <Button
+                                variant="ghost"
+                                className="w-full flex-1 !text-pine"
+                                onClick={() => setConfirming(false)}
+                            >
                                 Continuar editant
                             </Button>
-                            <Button className="flex-1" onClick={() => void submitAll()}>
+                            <Button className="w-full flex-1" onClick={() => void submitAll()}>
                                 Confirmar
                             </Button>
                         </div>

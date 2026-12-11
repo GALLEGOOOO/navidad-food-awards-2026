@@ -127,13 +127,13 @@ export function LobbyPage() {
                     {(bundle?.participants ?? []).map((p) => (
                         <li
                             key={p.id}
-                            className="flex items-center justify-between rounded-2xl bg-pine/50 px-3 py-2"
+                            className="flex items-center justify-between gap-3 rounded-2xl bg-pine/50 px-3 py-2"
                         >
-                            <span>
+                            <span className="min-w-0 truncate">
                                 {p.name}
                                 {p.is_admin ? ' · amfitrió' : ''}
                             </span>
-                            <span className="flex items-center gap-2 text-xs text-cream/70">
+                            <span className="flex shrink-0 items-center gap-2 text-xs text-cream/70">
                                 {p.voting_completed && (
                                     <CheckCircle2 className="h-4 w-4 text-gold" />
                                 )}

@@ -19,18 +19,31 @@
         min-height: 100%;
     }
 
+    html {
+        overflow-x: hidden;
+    }
+
     body {
         margin: 0;
         font-family: var(--font-body);
         color: var(--color-cream);
         background: var(--color-pine);
+        overflow-x: hidden;
         -webkit-font-smoothing: antialiased;
         text-rendering: optimizeLegibility;
+        -webkit-tap-highlight-color: transparent;
     }
 
     button,
     input {
         font: inherit;
+    }
+
+    /* Evita zoom automàtic a iOS en focus d'inputs */
+    input,
+    select,
+    textarea {
+        font-size: 16px;
     }
 
     *:focus-visible {

@@ -126,11 +126,21 @@ export function GalaPage() {
     const showConfetti = beat?.type === 'podium' && beat.revealedUpTo === 1
 
     return (
-        <div className="relative min-h-dvh overflow-hidden bg-pine paper-texture text-cream">
+        <div className="relative min-h-dvh overflow-x-hidden bg-pine paper-texture text-cream">
             <Confetti active={Boolean(showConfetti)} />
-            <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-4 py-6">
+            <div
+                className="mx-auto flex min-h-dvh max-w-2xl flex-col px-4 py-6"
+                style={{
+                    paddingLeft: 'max(1rem, env(safe-area-inset-left))',
+                    paddingRight: 'max(1rem, env(safe-area-inset-right))',
+                    paddingTop: 'max(1.5rem, env(safe-area-inset-top))',
+                    paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))',
+                }}
+            >
                 <div className="mb-4 flex items-center justify-between gap-3">
-                    <p className="font-display text-lg text-gold">Gala Food Awards</p>
+                    <p className="min-w-0 truncate font-display text-base text-gold sm:text-lg">
+                        Gala Food Awards
+                    </p>
                     <Link
                         to={`/sala/${slug}/resultados`}
                         className="self-center text-sm text-cream/70"
@@ -165,7 +175,7 @@ export function GalaPage() {
                                     <p className="text-sm uppercase tracking-[0.3em] text-gold/80">
                                         Moment especial
                                     </p>
-                                    <h1 className="mt-4 font-display text-4xl leading-tight sm:text-5xl">
+                                    <h1 className="mt-4 text-balance font-display text-3xl leading-tight sm:text-5xl">
                                         Ha arribat el moment de descobrir els guanyadors
                                     </h1>
                                     <img
@@ -181,7 +191,7 @@ export function GalaPage() {
                                     <p className="text-sm uppercase tracking-[0.28em] text-gold/80">
                                         Podium
                                     </p>
-                                    <h1 className="mt-3 font-display text-5xl text-cream">
+                                    <h1 className="mt-3 break-words font-display text-4xl text-cream sm:text-5xl">
                                         {beat.category.name}
                                     </h1>
                                     <p className="mt-3 text-cream/75">
