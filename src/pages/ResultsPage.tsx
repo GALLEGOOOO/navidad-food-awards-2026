@@ -33,9 +33,6 @@ export function ResultsPage() {
     }, [slug, session?.session_token])
 
     if (!session) return <Navigate to={`/sala/${slug}`} replace />
-    if (bundle?.room.status === 'gala') {
-        return <Navigate to={`/sala/${slug}/gala`} replace />
-    }
 
     async function toggleEye() {
         if (!adminToken) return
@@ -72,9 +69,15 @@ export function ResultsPage() {
                             )}
                         </Button>
                     )}
-                    <Link to={`/sala/${slug}/lobby`} className="text-sm text-cream/70">
-                        Sala
-                    </Link>
+                    {bundle?.room.status === 'gala' ? (
+                        <Link to={`/sala/${slug}/gala`} className="text-sm text-cream/70">
+                            Tornar a la gala
+                        </Link>
+                    ) : (
+                        <Link to={`/sala/${slug}/lobby`} className="text-sm text-cream/70">
+                            Sala
+                        </Link>
+                    )}
                 </div>
             </div>
 

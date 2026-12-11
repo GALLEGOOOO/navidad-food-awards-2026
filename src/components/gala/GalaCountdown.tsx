@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
 
-export function GalaCountdown({ endsAt }: { endsAt: string }) {
+/** Local 3 → 2 → 1 (ignores phone clock skew vs server). */
+export function GalaCountdown(_props: { endsAt: string }) {
     const [seconds, setSeconds] = useState(3)
 
     useEffect(() => {
+        const started = Date.now()
         function tick() {
-            const left = Math.max(0, Math.ceil((new Date(endsAt).getTime() - Date.now()) / 1000))
-            setSeconds(left)
+            const elapsed = Date.now() - started
+            setSeconds(Math.max(0, 3 - Math.floor(elapsed / 1000)))
         }
         tick()
-        const id = window.setInterval(tick, 200)
+        const id = window.setInterval(tick, 100)
         return () => window.clearInterval(id)
-    }, [endsAt])
+    }, [])
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-pine/95 p-6 text-center">
@@ -20,7 +22,7 @@ export function GalaCountdown({ endsAt }: { endsAt: string }) {
                 <h2 className="mt-4 font-display text-3xl text-cream sm:text-4xl">
                     La gala començarà en
                 </h2>
-                <p className="mt-6 font-display text-7xl text-gold">{seconds || '!'}</p>
+                <p className="mt-6 font-display text-7xl text-gold">{seconds > 0 ? seconds : '!'}</p>
             </div>
         </div>
     )
